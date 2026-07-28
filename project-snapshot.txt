@@ -1,0 +1,2050 @@
+=== src/app/page.tsx ===
+```
+import Navbar from '@/components/layout/Navbar'
+import HeroSection from '@/components/hero/HeroSection'
+import CylinderSection from '@/components/cylinder/CylinderSection'
+import ListingsSection from '@/components/listings/ListingsSection'
+import ScrollSnapController from '@/components/ScrollSnapController'
+
+export default function Home() {
+  return (
+    <>
+      <ScrollSnapController />
+      <Navbar />
+      <HeroSection />
+      <CylinderSection />
+      <ListingsSection />
+    </>
+  )
+}
+```
+
+=== src/app/layout.tsx ===
+```
+import type { Metadata } from 'next'
+import { Nunito_Sans } from 'next/font/google'
+import './globals.css'
+
+const nunitoSans = Nunito_Sans({
+  subsets: ['latin'],
+  weight: ['400', '600', '700', '800'],
+  variable: '--font-nunito-sans',
+  display: 'swap',
+})
+
+export const metadata: Metadata = {
+  title: 'RED Atlas — Puerto Rico Real Estate',
+  description: 'More Properties. More Data. More Confidence. More Insight.',
+}
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode
+}>) {
+  return (
+    <html lang="en" className={nunitoSans.variable}>
+      <body style={{ margin: 0, padding: 0, fontFamily: 'var(--font-nunito-sans)' }}>
+        {children}
+      </body>
+    </html>
+  )
+}
+```
+
+=== src/app/globals.css ===
+```
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+@keyframes chevron-float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(2px); }
+}
+
+.chevron-float {
+  animation: chevron-float 2s ease-in-out infinite;
+  display: flex;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #ffffff;
+}
+
+@keyframes featureFadeIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes coveragePing {
+  0%   { transform: scale(1); opacity: 0.85; }
+  100% { transform: scale(5); opacity: 0; }
+}
+
+@keyframes coverageDot {
+  0%, 8%  { opacity: 0; transform: scale(0); }
+  20%     { opacity: 1; transform: scale(1); }
+  75%     { opacity: 1; transform: scale(1); }
+  100%    { opacity: 0; transform: scale(0); }
+}
+
+@keyframes barGrow {
+  from { transform: scaleY(0); transform-origin: bottom; }
+  to   { transform: scaleY(1); transform-origin: bottom; }
+}
+
+@keyframes gaugeGrow {
+  from { width: 0%; }
+  to   { width: 72%; }
+}
+
+.anim-paused * {
+  animation-play-state: paused !important;
+}
+
+@keyframes card-flip-out {
+  from { transform: perspective(1200px) rotateY(0deg); }
+  to   { transform: perspective(1200px) rotateY(90deg); }
+}
+@keyframes card-flip-in {
+  from { transform: perspective(1200px) rotateY(-90deg); }
+  to   { transform: perspective(1200px) rotateY(0deg); }
+}
+.card-flip-out { animation: card-flip-out 0.26s ease-in  forwards; }
+.card-flip-in  { animation: card-flip-in  0.26s ease-out forwards; }
+
+@keyframes titleToTab {
+  0%   { opacity: 1; transform: translateY(0)     scale(1);    filter: blur(0px); }
+  100% { opacity: 0; transform: translateY(-72px) scale(0.3);  filter: blur(4px); }
+}
+.title-to-tab {
+  animation: titleToTab 0.28s ease-in forwards;
+  transform-origin: left top;
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+@keyframes tabFlyIn {
+  from { opacity: 0; transform: translateY(-18px); filter: blur(1px); }
+  to   { opacity: 1; transform: translateY(0);     filter: blur(0);   }
+}
+
+@keyframes headingEnter {
+  from { opacity: 0; transform: translateY(-22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardGlow {
+  0%, 100% { box-shadow: 0 16px 48px rgba(0,0,0,0.28); }
+  50%       { box-shadow: 0 22px 64px rgba(0,0,0,0.42), 0 0 0 3px rgba(0,0,0,0.06); }
+}
+```
+
+=== src/components/ScrollSnapController.tsx ===
+```
+'use client'
+
+import { useEffect, useRef } from 'react'
+
+const SECTION_IDS = ['hero-section', 'cylinder-section', 'listings-section']
+
+export default function ScrollSnapController() {
+  const isScrolling = useRef(false)
+
+  useEffect(() => {
+    const getSections = () =>
+      SECTION_IDS.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[]
+
+    const getCurrentIndex = (sections: HTMLElement[]) => {
+      const mid = window.innerHeight / 2
+      for (let i = sections.length - 1; i >= 0; i--) {
+        if (sections[i].getBoundingClientRect().top <= mid) return i
+      }
+      return 0
+    }
+
+    const snapTo = (index: number, sections: HTMLElement[]) => {
+      if (index < 0 || index >= sections.length) return
+      isScrolling.current = true
+      sections[index].scrollIntoView({ behavior: 'smooth' })
+      setTimeout(() => { isScrolling.current = false }, 900)
+    }
+
+    const handleWheel = (e: WheelEvent) => {
+      if (isScrolling.current) { e.preventDefault(); return }
+      const sections = getSections()
+      if (!sections.length) return
+      const current = getCurrentIndex(sections)
+      const next = e.deltaY > 0 ? current + 1 : current - 1
+      if (next < 0 || next >= sections.length) return
+      e.preventDefault()
+      snapTo(next, sections)
+    }
+
+    let touchStartY = 0
+    const handleTouchStart = (e: TouchEvent) => { touchStartY = e.touches[0].clientY }
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (isScrolling.current) return
+      const delta = touchStartY - e.changedTouches[0].clientY
+      if (Math.abs(delta) < 30) return
+      const sections = getSections()
+      if (!sections.length) return
+      const current = getCurrentIndex(sections)
+      const next = delta > 0 ? current + 1 : current - 1
+      if (next < 0 || next >= sections.length) return
+      snapTo(next, sections)
+    }
+
+    window.addEventListener('wheel', handleWheel, { passive: false })
+    window.addEventListener('touchstart', handleTouchStart, { passive: true })
+    window.addEventListener('touchend', handleTouchEnd, { passive: true })
+    return () => {
+      window.removeEventListener('wheel', handleWheel)
+      window.removeEventListener('touchstart', handleTouchStart)
+      window.removeEventListener('touchend', handleTouchEnd)
+    }
+  }, [])
+
+  return null
+}
+```
+
+=== src/components/layout/Navbar.tsx ===
+```
+'use client'
+
+import { useState } from 'react'
+
+type Tab = 'residential' | 'commercial'
+
+const NAVBAR_H = 72
+
+export default function Navbar() {
+  const [activeTab, setActiveTab] = useState<Tab>('residential')
+
+  return (
+    <nav
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 200,
+        height: `${NAVBAR_H}px`,
+        backgroundColor: '#ffffff',
+        boxShadow: '0px 2px 12px rgba(23, 23, 23, 0.15)',
+        borderBottomLeftRadius: '9px',
+        borderBottomRightRadius: '9px',
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingLeft: '32px',
+        paddingRight: '32px',
+      }}
+    >
+      {/* Logo — deposit file at public/red-atlas-logo.png */}
+      <img
+        src="/red-atlas-logo.png"
+        alt="RED ATLAS"
+        style={{ height: '28px', display: 'block', flexShrink: 0 }}
+      />
+
+      {/* Tabs */}
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'stretch',
+          height: '100%',
+          marginLeft: '32px',
+          gap: '16px',
+          paddingTop: '10px',
+        }}
+      >
+        {(['residential', 'commercial'] as Tab[]).map((tab) => {
+          const isActive = activeTab === tab
+          return (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '2px',
+                padding: '0 4px',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                fontFamily: 'var(--font-nunito-sans)',
+                fontWeight: isActive ? 600 : 400,
+                fontSize: '14px',
+                color: '#171717',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              <span
+                style={{
+                  width: '100%',
+                  height: '2px',
+                  backgroundColor: isActive ? '#d31216' : 'transparent',
+                  borderRadius: '1px',
+                  flexShrink: 0,
+                }}
+              />
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Spacer */}
+      <div style={{ flex: 1 }} />
+
+      {/* Sign Up / Log In */}
+      <button
+        style={{
+          fontFamily: 'var(--font-nunito-sans)',
+          fontWeight: 600,
+          fontSize: '16px',
+          color: '#ffffff',
+          backgroundColor: '#444444',
+          borderRadius: '3px',
+          padding: '10px 20px',
+          border: 'none',
+          cursor: 'pointer',
+          flexShrink: 0,
+          transition: 'background-color 0.2s ease',
+        }}
+        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#171717')}
+        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#444444')}
+      >
+        Sign Up / Log In
+      </button>
+    </nav>
+  )
+}
+```
+
+=== src/components/hero/HeroSection.tsx ===
+```
+'use client'
+
+import { useState, useMemo, useRef, useEffect } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { properties } from '@/data/properties'
+import QuickFilters from './QuickFilters'
+
+type FilterState = {
+  status: boolean
+  location: boolean
+  price: boolean
+  beds: boolean
+}
+
+const CARD_W = 240
+const CARD_H = 330
+
+// Normalized positions: nx/ny in [-1, +1]
+// Actual pixel offset = n * (containerDim * 0.45 - halfCard)
+// → card edges stay within 90% of the hero on any screen size
+const CARD_OFFSETS: { nx: number; ny: number; rotation: number; scale: number }[] = [
+  { nx: -1.00, ny: -0.96, rotation: -28, scale: 0.88 },
+  { nx: -0.60, ny: -1.00, rotation:  15, scale: 0.92 },
+  { nx: -0.20, ny: -0.98, rotation:  -8, scale: 0.95 },
+  { nx:  0.20, ny: -0.93, rotation:  22, scale: 0.90 },
+  { nx:  0.60, ny: -0.90, rotation: -18, scale: 0.87 },
+  { nx:  1.00, ny: -0.83, rotation:  30, scale: 0.83 },
+  { nx: -1.00, ny: -0.28, rotation: -35, scale: 0.85 },
+  { nx: -0.63, ny: -0.35, rotation:  12, scale: 0.93 },
+  { nx: -0.24, ny: -0.38, rotation:  -5, scale: 0.97 },
+  { nx:  0.10, ny: -0.35, rotation:  18, scale: 0.94 },
+  { nx:  0.47, ny: -0.28, rotation: -25, scale: 0.89 },
+  { nx:  0.85, ny: -0.20, rotation:   8, scale: 0.86 },
+  { nx: -0.95, ny:  0.38, rotation:  20, scale: 0.84 },
+  { nx: -0.58, ny:  0.35, rotation: -14, scale: 0.91 },
+  { nx: -0.20, ny:  0.32, rotation:   7, scale: 0.96 },
+  { nx:  0.15, ny:  0.38, rotation: -20, scale: 0.93 },
+  { nx:  0.52, ny:  0.46, rotation:  28, scale: 0.88 },
+  { nx:  0.90, ny:  0.52, rotation: -10, scale: 0.82 },
+  { nx: -0.95, ny:  0.92, rotation: -32, scale: 0.86 },
+  { nx: -0.57, ny:  0.97, rotation:  16, scale: 0.90 },
+  { nx: -0.17, ny:  0.94, rotation:  -3, scale: 0.98 },
+  { nx:  0.22, ny:  0.98, rotation:  24, scale: 0.87 },
+  { nx:  0.60, ny:  0.95, rotation: -15, scale: 0.84 },
+  { nx:  0.98, ny:  0.91, rotation:  35, scale: 0.81 },
+  // cards 25–34
+  { nx: -0.78, ny: -0.72, rotation: -12, scale: 0.91 },
+  { nx:  0.40, ny: -0.60, rotation:  20, scale: 0.89 },
+  { nx:  0.75, ny: -0.52, rotation:  -7, scale: 0.94 },
+  { nx: -0.40, ny: -0.12, rotation:  32, scale: 0.87 },
+  { nx:  0.72, ny:  0.15, rotation: -22, scale: 0.92 },
+  { nx: -0.80, ny:  0.60, rotation:  11, scale: 0.86 },
+  { nx:  0.35, ny:  0.62, rotation: -30, scale: 0.90 },
+  { nx: -0.38, ny:  0.75, rotation:  18, scale: 0.88 },
+  { nx:  0.78, ny:  0.70, rotation:  -6, scale: 0.93 },
+  { nx: -0.18, ny:  0.58, rotation:  26, scale: 0.85 },
+  // cards 35–50 — fill centre gaps
+  { nx: -0.32, ny:  0.08, rotation: -18, scale: 0.94 },
+  { nx:  0.28, ny: -0.10, rotation:  25, scale: 0.91 },
+  { nx: -0.08, ny:  0.20, rotation:  -8, scale: 0.96 },
+  { nx:  0.45, ny:  0.28, rotation:  15, scale: 0.89 },
+  { nx: -0.50, ny:  0.22, rotation: -22, scale: 0.92 },
+  { nx:  0.18, ny:  0.48, rotation:  30, scale: 0.87 },
+  { nx: -0.35, ny: -0.52, rotation:  10, scale: 0.93 },
+  { nx:  0.55, ny: -0.42, rotation: -16, scale: 0.90 },
+  { nx: -0.65, ny:  0.10, rotation:  28, scale: 0.88 },
+  { nx:  0.30, ny:  0.18, rotation:  -5, scale: 0.95 },
+  { nx: -0.15, ny: -0.55, rotation:  20, scale: 0.91 },
+  { nx:  0.65, ny:  0.38, rotation: -28, scale: 0.86 },
+  { nx: -0.55, ny: -0.28, rotation:  14, scale: 0.93 },
+  { nx:  0.50, ny: -0.22, rotation: -32, scale: 0.88 },
+  { nx: -0.25, ny:  0.42, rotation:   8, scale: 0.94 },
+  { nx:  0.08, ny: -0.18, rotation: -12, scale: 0.97 },
+  // cards 51–65 — additional coverage
+  { nx: -0.88, ny:  0.20, rotation: -16, scale: 0.87 },
+  { nx:  0.88, ny:  0.35, rotation:  20, scale: 0.85 },
+  { nx: -0.70, ny: -0.55, rotation:  -8, scale: 0.92 },
+  { nx:  0.70, ny: -0.75, rotation:  14, scale: 0.88 },
+  { nx: -0.45, ny:  0.65, rotation: -24, scale: 0.89 },
+  { nx:  0.48, ny:  0.80, rotation:  18, scale: 0.86 },
+  { nx: -0.10, ny: -0.70, rotation:   6, scale: 0.94 },
+  { nx:  0.35, ny:  0.45, rotation: -14, scale: 0.91 },
+  { nx: -0.62, ny:  0.48, rotation:  30, scale: 0.87 },
+  { nx:  0.82, ny: -0.40, rotation: -20, scale: 0.84 },
+  { nx: -0.25, ny:  0.82, rotation:  12, scale: 0.88 },
+  { nx:  0.60, ny:  0.57, rotation: -28, scale: 0.90 },
+  { nx: -0.80, ny: -0.12, rotation:  16, scale: 0.86 },
+  { nx:  0.22, ny: -0.82, rotation:  -4, scale: 0.93 },
+  { nx: -0.42, ny: -0.78, rotation:  22, scale: 0.89 },
+  // cards 66–95 — deeper fill
+  { nx: -0.92, ny:  0.55, rotation: -24, scale: 0.83 },
+  { nx:  0.92, ny: -0.60, rotation:  18, scale: 0.82 },
+  { nx: -0.15, ny:  0.65, rotation:  -6, scale: 0.92 },
+  { nx:  0.40, ny: -0.48, rotation:  28, scale: 0.88 },
+  { nx: -0.72, ny: -0.82, rotation: -10, scale: 0.86 },
+  { nx:  0.85, ny:  0.60, rotation:  14, scale: 0.84 },
+  { nx: -0.30, ny: -0.30, rotation: -28, scale: 0.93 },
+  { nx:  0.62, ny:  0.22, rotation:  -4, scale: 0.91 },
+  { nx: -0.52, ny:  0.52, rotation:  22, scale: 0.87 },
+  { nx:  0.25, ny: -0.62, rotation: -16, scale: 0.92 },
+  { nx: -0.85, ny: -0.40, rotation:  30, scale: 0.84 },
+  { nx:  0.78, ny:  0.78, rotation:  -8, scale: 0.83 },
+  { nx: -0.20, ny:  0.10, rotation:  14, scale: 0.96 },
+  { nx:  0.55, ny: -0.65, rotation:  -2, scale: 0.89 },
+  { nx: -0.68, ny:  0.78, rotation: -20, scale: 0.85 },
+  { nx:  0.15, ny:  0.28, rotation:  34, scale: 0.90 },
+  { nx: -0.90, ny: -0.68, rotation:  -6, scale: 0.84 },
+  { nx:  0.92, ny:  0.08, rotation:  16, scale: 0.83 },
+  { nx: -0.38, ny: -0.88, rotation:  24, scale: 0.87 },
+  { nx:  0.68, ny: -0.28, rotation: -30, scale: 0.88 },
+  { nx: -0.75, ny:  0.30, rotation:  12, scale: 0.86 },
+  { nx:  0.38, ny:  0.70, rotation: -18, scale: 0.89 },
+  { nx: -0.55, ny: -0.15, rotation: -26, scale: 0.91 },
+  { nx:  0.75, ny: -0.55, rotation:  22, scale: 0.86 },
+  { nx: -0.12, ny: -0.42, rotation:   8, scale: 0.95 },
+  { nx:  0.42, ny:  0.08, rotation: -10, scale: 0.93 },
+  { nx: -0.68, ny: -0.32, rotation:  18, scale: 0.89 },
+  { nx:  0.22, ny:  0.62, rotation: -26, scale: 0.88 },
+  { nx: -0.35, ny:  0.30, rotation:  -4, scale: 0.94 },
+  { nx:  0.58, ny:  0.12, rotation:  20, scale: 0.91 },
+]
+
+// Grid positions for 6 highlighted cards (3×2, 240px wide + 16px gap = 256px col stride, 330px tall + 16px gap = 346px row stride)
+const GRID_POSITIONS: { x: number; y: number }[] = [
+  { x: -256, y: -173 },
+  { x: 0,    y: -173 },
+  { x: 256,  y: -173 },
+  { x: -256, y:  173 },
+  { x: 0,    y:  173 },
+  { x: 256,  y:  173 },
+]
+
+// AND logic: card must satisfy every active filter to remain visible
+function passesFilters(property: typeof properties[0], filters: FilterState): boolean {
+  if (filters.status && !(property.type === 'sale' && property.status === 'active')) return false
+  if (filters.location && property.location !== 'San Juan') return false
+  if (filters.price && property.type === 'sale') {
+    const n = parseInt(property.price.replace(/[^0-9]/g, ''))
+    if (n < 120000 || n > 15000000) return false
+  }
+  if (filters.beds && property.beds < 2) return false
+  return true
+}
+
+const ALL_FILTERS_ACTIVE = (f: FilterState) => f.status && f.location && f.price && f.beds
+
+// Returns only redistributed nx/ny — rotation & scale stay from the original CARD_OFFSETS
+function getBalancedPositions(count: number): { nx: number; ny: number }[] {
+  if (count === 0) return []
+  const cols = Math.ceil(Math.sqrt(count * 1.5))
+  const rows = Math.ceil(count / cols)
+  const jitter = [0.04, -0.06, 0.03, -0.05, 0.07, -0.03, 0.05, -0.04, 0.02, -0.07]
+  return Array.from({ length: count }, (_, i) => {
+    const col = i % cols
+    const row = Math.floor(i / cols)
+    const nx = (cols > 1 ? -0.80 + (col / (cols - 1)) * 1.60 : 0) + jitter[i % jitter.length]
+    const ny = (rows > 1 ? -0.80 + (row / (rows - 1)) * 1.60 : 0) + jitter[(i + 3) % jitter.length]
+    return { nx: Math.max(-0.94, Math.min(0.94, nx)), ny: Math.max(-0.94, Math.min(0.94, ny)) }
+  })
+}
+
+export default function HeroSection() {
+  const [filters, setFilters] = useState<FilterState>({
+    status: false,
+    location: false,
+    price: false,
+    beds: false,
+  })
+
+  const [showGrid, setShowGrid] = useState(false)
+
+  // Track hero dimensions so card positions always fill 90% of the section
+  const heroRef = useRef<HTMLElement>(null)
+  const [heroSize, setHeroSize] = useState({ width: 1440, height: 828 })
+
+  useEffect(() => {
+    const update = () => {
+      if (heroRef.current) {
+        setHeroSize({
+          width: heroRef.current.offsetWidth,
+          height: heroRef.current.offsetHeight,
+        })
+      }
+    }
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+
+  // Pixel position from normalized offset: card edges reach 90% of hero bounds
+  const toPixel = useMemo(() => ({
+    x: (nx: number) => nx * (heroSize.width  * 0.45 - CARD_W / 2),
+    y: (ny: number) => ny * (heroSize.height * 0.45 - CARD_H / 2),
+  }), [heroSize])
+
+  const anyFilterActive = filters.status || filters.location || filters.price || filters.beds
+  const allFiltersActive = ALL_FILTERS_ACTIVE(filters)
+
+  type CardState = {
+    filtered: boolean
+    highlighted: boolean
+    gridIndex: number
+    balancedPos: { nx: number; ny: number } | null
+  }
+
+  // Determine which cards pass the current filters
+  const cardStates = useMemo((): CardState[] => {
+    if (!anyFilterActive) {
+      return properties.map(() => ({ filtered: false, highlighted: false, gridIndex: -1, balancedPos: null }))
+    }
+
+    if (allFiltersActive && showGrid) {
+      const passing = properties
+        .map((p, i) => ({ index: i, passes: passesFilters(p, filters), score: p.score }))
+        .filter((p) => p.passes)
+        .sort((a, b) => b.score - a.score)
+      const top6 = new Set(passing.slice(0, 6).map((p) => p.index))
+      let gridCounter = 0
+      return properties.map((_, i) => {
+        if (top6.has(i)) return { filtered: false, highlighted: true, gridIndex: gridCounter++, balancedPos: null }
+        return { filtered: true, highlighted: false, gridIndex: -1, balancedPos: null }
+      })
+    }
+
+    // Passing cards: redistribute positions but keep original rotation/scale
+    const passingIndices: number[] = []
+    const states: CardState[] = properties.map((p, i) => {
+      const passes = passesFilters(p, filters)
+      if (passes) passingIndices.push(i)
+      return { filtered: !passes, highlighted: false, gridIndex: -1, balancedPos: null }
+    })
+    const positions = getBalancedPositions(passingIndices.length)
+    passingIndices.forEach((idx, i) => { states[idx].balancedPos = positions[i] })
+    return states
+  }, [filters, anyFilterActive, allFiltersActive, showGrid])
+
+  const handleToggleFilter = (key: keyof FilterState) => {
+    const newFilters = { ...filters, [key]: !filters[key] }
+    const newAllActive = ALL_FILTERS_ACTIVE(newFilters)
+
+    if (newAllActive && !showGrid) {
+      // Delay grid layout so discarded cards animate out first
+      setTimeout(() => setShowGrid(true), 400)
+    } else if (!newAllActive) {
+      setShowGrid(false)
+    }
+
+    setFilters(newFilters)
+  }
+
+  const handleSearch = () => {
+    setFilters({ status: false, location: false, price: false, beds: false })
+    setShowGrid(false)
+  }
+
+  return (
+    <section
+      ref={heroRef}
+      id="hero-section"
+      style={{
+        height: '100vh',
+        minHeight: '600px',
+        backgroundColor: '#ffffff',
+        overflow: 'hidden',
+        position: 'relative',
+      }}
+    >
+      {/* Cards layer */}
+      <div
+        style={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          width: 0,
+          height: 0,
+          zIndex: 1,
+        }}
+      >
+        {properties.map((property, index) => {
+          const state = cardStates[index]
+          const offset = CARD_OFFSETS[index]
+          const px = toPixel.x(offset.nx)
+          const py = toPixel.y(offset.ny)
+
+          let cardStyle: React.CSSProperties
+
+          if (state.highlighted && showGrid && state.gridIndex >= 0) {
+            const gridPos = GRID_POSITIONS[state.gridIndex]
+            cardStyle = {
+              left: `${gridPos.x - CARD_W / 2}px`,
+              top: `${gridPos.y - CARD_H / 2}px`,
+              transform: 'rotate(0deg) scale(1)',
+              opacity: 1,
+              zIndex: state.gridIndex + 2,
+            }
+          } else if (state.filtered) {
+            const goRight = property.id % 2 === 0
+            cardStyle = {
+              left: `${px - CARD_W / 2}px`,
+              top: `${py - CARD_H / 2}px`,
+              transform: `rotate(${goRight ? '45deg' : '-45deg'}) scale(0.6) translateX(${goRight ? '600px' : '-600px'})`,
+              opacity: 0,
+              zIndex: index + 1,
+            }
+          } else if (state.balancedPos) {
+            const bpx = toPixel.x(state.balancedPos.nx)
+            const bpy = toPixel.y(state.balancedPos.ny)
+            cardStyle = {
+              left: `${bpx - CARD_W / 2}px`,
+              top: `${bpy - CARD_H / 2}px`,
+              transform: `rotate(${offset.rotation}deg) scale(${offset.scale})`,
+              opacity: 1,
+              zIndex: index + 1,
+            }
+          } else {
+            cardStyle = {
+              left: `${px - CARD_W / 2}px`,
+              top: `${py - CARD_H / 2}px`,
+              transform: `rotate(${offset.rotation}deg) scale(${offset.scale})`,
+              opacity: 1,
+              zIndex: index + 1,
+            }
+          }
+
+          return (
+            <div
+              key={property.id}
+              style={{
+                position: 'absolute',
+                width: '240px',
+                borderRadius: '16px',
+                boxShadow: '0 0 20px rgba(23, 23, 23, 0.25)',
+                overflow: 'hidden',
+                transition: state.highlighted
+                  ? 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.4s'
+                  : 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                ...cardStyle,
+              }}
+            >
+              <div style={{ position: 'relative', width: '240px', height: '330px' }}>
+                <img
+                  src={property.imageUrl}
+                  alt={`Property in ${property.location}`}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+
+                {/* Top badges */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '12px',
+                    left: '12px',
+                    right: '12px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  {/* Status badge — compound when foreclosure, standalone otherwise */}
+                  {(() => {
+                    let statusLabel = ''
+                    let statusBg = ''
+                    let foreclosureColor = ''
+                    if (property.status === 'sold')        { statusLabel = 'Sold';      statusBg = '#999999'; foreclosureColor = '#999999' }
+                    else if (property.status === 'leased') { statusLabel = 'Leased';    statusBg = '#999999'; foreclosureColor = '#999999' }
+                    else if (property.type === 'sale')     { statusLabel = 'For Sale';  statusBg = '#d31216'; foreclosureColor = '#d31216' }
+                    else                                   { statusLabel = 'For Lease'; statusBg = '#115fcc'; foreclosureColor = '#115fcc' }
+
+                    if (property.isForeclosure) {
+                      return (
+                        <div style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          backgroundColor: '#ffffff',
+                          borderRadius: '20px',
+                          padding: '0 10px 0 0',
+                        }}>
+                          <span style={{ fontFamily: 'var(--font-nunito-sans)', fontWeight: 600, fontSize: '12px', padding: '3px 8px', borderRadius: '20px', backgroundColor: statusBg, color: '#ffffff', whiteSpace: 'nowrap' }}>
+                            {statusLabel}
+                          </span>
+                          <span style={{ fontFamily: 'var(--font-nunito-sans)', fontWeight: 600, fontSize: '12px', color: foreclosureColor, whiteSpace: 'nowrap' }}>
+                            Foreclosure
+                          </span>
+                        </div>
+                      )
+                    }
+                    return (
+                      <span style={{ fontFamily: 'var(--font-nunito-sans)', fontWeight: 400, fontSize: '12px', padding: '4px 8px', borderRadius: '20px', backgroundColor: statusBg, color: '#ffffff', whiteSpace: 'nowrap' }}>
+                        {statusLabel}
+                      </span>
+                    )
+                  })()}
+                  {/* Days on market */}
+                  <span style={{ fontFamily: 'var(--font-nunito-sans)', fontWeight: 400, fontSize: '12px', padding: '4px 8px', borderRadius: '20px', backgroundColor: 'rgba(15, 15, 15, 0.55)', color: '#ffffff', whiteSpace: 'nowrap' }}>
+                    {property.daysOnMarket} Days
+                  </span>
+                </div>
+
+                {/* Footer gradient */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    background: 'linear-gradient(to top, rgba(23,23,23,0.80) 0%, transparent 100%)',
+                    padding: '12px',
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <span style={{ fontFamily: 'var(--font-nunito-sans)', color: '#ffffff', lineHeight: 1, display: 'flex', alignItems: 'baseline', gap: '2px' }}>
+                    <span style={{ fontWeight: 800, fontSize: '20px' }}>
+                      {property.price.includes('/mo') ? property.price.replace('/mo', '') : property.price}
+                    </span>
+                    {property.price.includes('/mo') && (
+                      <span style={{ fontWeight: 400, fontSize: '12px' }}>/month</span>
+                    )}
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Frosted glass layer: above cards (z 1–50), below QuickFilters (z 60) */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundColor: 'rgba(255, 255, 255, 0.70)',
+          backdropFilter: 'blur(2px)',
+          WebkitBackdropFilter: 'blur(2px)',
+          zIndex: 55,
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Quick filters layer — above frosted glass */}
+      <QuickFilters filters={filters} onToggleFilter={handleToggleFilter} onSearch={handleSearch} />
+
+      {/* Learn more */}
+      <button
+        onClick={() => document.getElementById('features-section')?.scrollIntoView({ behavior: 'smooth' })}
+        style={{
+          position: 'absolute',
+          bottom: '32px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 61,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          fontFamily: 'var(--font-nunito-sans)',
+          fontWeight: 600,
+          fontSize: '18px',
+          color: '#171717',
+          padding: 0,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        Learn more
+        <span className="chevron-float"><ChevronDown size={20} strokeWidth={2.5} /></span>
+      </button>
+    </section>
+  )
+}
+```
+
+=== src/components/hero/PropertyCard.tsx ===
+```
+import { Share2, Bookmark } from 'lucide-react'
+import { Property } from '@/data/properties'
+
+interface PropertyCardProps {
+  property: Property
+  style?: React.CSSProperties
+  isFiltered?: boolean
+  isHighlighted?: boolean
+}
+
+function getStatusBadge(property: Property): { label: string; bg: string; color: string } {
+  if (property.status === 'sold') {
+    return { label: 'Sold', bg: '#999999', color: '#ffffff' }
+  }
+  if (property.status === 'leased') {
+    return { label: 'Leased', bg: '#999999', color: '#ffffff' }
+  }
+  if (property.type === 'sale') {
+    return { label: 'For Sale', bg: '#d31216', color: '#ffffff' }
+  }
+  return { label: 'For Lease', bg: '#115fcc', color: '#ffffff' }
+}
+
+function getForeclosureBadge(property: Property): { label: string; bg: string; color: string } | null {
+  if (!property.isForeclosure) return null
+  if (property.status === 'sold' || property.status === 'leased') {
+    return { label: 'Foreclosure', bg: '#fbfbfb', color: '#999999' }
+  }
+  if (property.type === 'sale') {
+    return { label: 'Foreclosure', bg: '#fffafa', color: '#d31216' }
+  }
+  return { label: 'Foreclosure', bg: '#f9fbfe', color: '#115fcc' }
+}
+
+export default function PropertyCard({
+  property,
+  style,
+  isFiltered = false,
+  isHighlighted = false,
+}: PropertyCardProps) {
+  const statusBadge = getStatusBadge(property)
+  const foreclosureBadge = getForeclosureBadge(property)
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        width: '160px',
+        borderRadius: '5px',
+        boxShadow: '0 0 20px rgba(23, 23, 23, 0.25)',
+        overflow: 'hidden',
+        transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+        opacity: isFiltered ? 0 : 1,
+        transform: isFiltered
+          ? `${style?.transform ?? ''} translateX(${property.id % 2 === 0 ? '300px' : '-300px'}) rotate(${property.id % 2 === 0 ? '45deg' : '-45deg'}) scale(0.6)`
+          : style?.transform ?? '',
+        ...style,
+        ...(isFiltered ? { transform: undefined } : {}),
+      }}
+    >
+      {/* Image */}
+      <div style={{ position: 'relative', width: '160px', height: '220px' }}>
+        <img
+          src={property.imageUrl}
+          alt={`Property in ${property.location}`}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        />
+
+        {/* Top badges */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '12px',
+            left: '12px',
+            right: '12px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <span
+              style={{
+                fontFamily: 'var(--font-nunito-sans)',
+                fontWeight: 400,
+                fontSize: '12px',
+                padding: '4px 8px',
+                borderRadius: '20px',
+                backgroundColor: statusBadge.bg,
+                color: statusBadge.color,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {statusBadge.label}
+            </span>
+            {foreclosureBadge && (
+              <span
+                style={{
+                  fontFamily: 'var(--font-nunito-sans)',
+                  fontWeight: 400,
+                  fontSize: '12px',
+                  padding: '4px 8px',
+                  borderRadius: '20px',
+                  backgroundColor: foreclosureBadge.bg,
+                  color: foreclosureBadge.color,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {foreclosureBadge.label}
+              </span>
+            )}
+          </div>
+
+          {/* Days on market */}
+          <span
+            style={{
+              fontFamily: 'var(--font-nunito-sans)',
+              fontWeight: 400,
+              fontSize: '12px',
+              padding: '4px 8px',
+              borderRadius: '20px',
+              backgroundColor: 'rgba(15, 15, 15, 0.55)',
+              color: '#ffffff',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {property.daysOnMarket}d
+          </span>
+        </div>
+
+        {/* Footer gradient */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            background: 'linear-gradient(to top, rgba(23,23,23,0.80) 0%, transparent 100%)',
+            padding: '12px',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+          }}
+        >
+          <span
+            style={{
+              fontFamily: 'var(--font-nunito-sans)',
+              fontWeight: 800,
+              fontSize: '20px',
+              color: '#ffffff',
+              lineHeight: 1,
+            }}
+          >
+            {property.price}
+          </span>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <Share2 size={18} color="#ffffff" />
+            <Bookmark size={18} color="#ffffff" />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+```
+
+=== src/components/hero/QuickFilters.tsx ===
+```
+'use client'
+
+import { Search } from 'lucide-react'
+
+type FilterState = {
+  status: boolean
+  location: boolean
+  price: boolean
+  beds: boolean
+}
+
+interface QuickFiltersProps {
+  filters: FilterState
+  onToggleFilter: (key: keyof FilterState) => void
+  onSearch: () => void
+}
+
+const filterConfig: {
+  key: keyof FilterState
+  placeholder: string
+  filled: string
+  icon: string
+}[] = [
+  { key: 'status',   placeholder: 'Status',      filled: 'For Sale',   icon: '/status.svg' },
+  { key: 'location', placeholder: 'Location',    filled: 'San Juan',   icon: '/location.svg' },
+  { key: 'price',    placeholder: 'Price range', filled: '120K – 15M', icon: '/price-range.svg' },
+  { key: 'beds',     placeholder: 'Beds',        filled: '2+ Beds',    icon: '/bed.svg' },
+]
+
+export default function QuickFilters({ filters, onToggleFilter, onSearch }: QuickFiltersProps) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        zIndex: 60,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '16px',
+      }}
+    >
+      {/* Title */}
+      <h1
+        style={{
+          fontFamily: 'var(--font-nunito-sans)',
+          fontWeight: 800,
+          fontSize: '49px',
+          color: '#1a1a1a',
+          margin: 0,
+          textAlign: 'center',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        Find your next home in Puerto Rico
+      </h1>
+
+      {/* Subtitle — tight gap with title via negative margin */}
+      <p
+        style={{
+          fontFamily: 'var(--font-nunito-sans)',
+          fontWeight: 400,
+          fontSize: '23px',
+          color: '#171717',
+          margin: 0,
+          marginTop: '-8px',
+          textAlign: 'center',
+        }}
+      >
+        More Properties. More Data. More Confidence. More Insight
+      </p>
+
+      {/* Filter bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'stretch',
+          backgroundColor: '#ffffff',
+          border: '1px solid #cccccc',
+          borderRadius: '5px',
+          boxShadow: '0 2px 12px rgba(0,0,0,0.12)',
+          overflow: 'hidden',
+        }}
+      >
+        {filterConfig.map((item, index) => {
+          const isActive = filters[item.key]
+          return (
+            <div key={item.key} style={{ display: 'flex', alignItems: 'stretch' }}>
+              {index > 0 && (
+                <div style={{ width: '1px', backgroundColor: '#e0e0e0', alignSelf: 'stretch', flexShrink: 0 }} />
+              )}
+              <button
+                onClick={() => onToggleFilter(item.key)}
+                onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = '#f5f5f5' }}
+                onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = '#ffffff' }}
+                style={{
+                  padding: '13px 22px',
+                  border: 'none',
+                  backgroundColor: '#ffffff',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-nunito-sans)',
+                  fontWeight: isActive ? 600 : 400,
+                  fontSize: '19px',
+                  color: isActive ? '#171717' : '#999999',
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.icon}
+                  alt=""
+                  style={{
+                    width: '22px',
+                    height: '22px',
+                    filter: 'brightness(0)',
+                    opacity: 0.87,
+                  }}
+                />
+                {isActive ? item.filled : item.placeholder}
+              </button>
+            </div>
+          )
+        })}
+
+        {/* Search button */}
+        <div style={{ width: '0.5px', backgroundColor: '#e0e0e0', alignSelf: 'stretch' }} />
+        <button
+          onClick={onSearch}
+          style={{
+            padding: '13px 26px',
+            border: 'none',
+            backgroundColor: '#444444',
+            cursor: 'pointer',
+            fontFamily: 'var(--font-nunito-sans)',
+            fontWeight: 400,
+            fontSize: '19px',
+            color: '#ffffff',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            transition: 'background-color 0.2s ease',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#171717')}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#444444')}
+        >
+          <Search size={20} />
+          Search
+        </button>
+      </div>
+    </div>
+  )
+}
+```
+
+=== src/components/cylinder/CylinderSection.tsx ===
+```
+'use client'
+
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useIsMobile } from '@/hooks/useIsMobile'
+
+// ── constants ─────────────────────────────────────────────────────────────────
+const CARD_W = 400
+const CARD_H = 320
+const N      = 7
+
+const FEATURES = [
+  { title: '5.1M properties. Complete listing coverage.', subtitle: 'Every property in Puerto Rico, fully indexed and updated in real time so you never miss a listing.', cta: 'Explore the coverage', tab: 'Listing Coverage', accent: '#d31216' },
+  { title: 'Advanced Property Search.', subtitle: 'Filter by price, location, type, status, and dozens of data points to find exactly what you need.', cta: 'Try the search', tab: 'Property Search', accent: '#115fcc' },
+  { title: 'Property Valuation Reports.', subtitle: 'Instant, data-backed valuation reports to help buyers, sellers, and agents make confident decisions.', cta: 'See a sample report', tab: 'Valuation Reports', accent: '#059669' },
+  { title: 'RED Atlas Market Value Estimates.', subtitle: 'Our proprietary algorithm cross-references thousands of comps to give you the most accurate estimate.', cta: 'Learn how it works', tab: 'Market Value Estimates', accent: '#d97706' },
+  { title: 'Property History.', subtitle: 'Full ownership, sale, and permit history for every property — going back decades.', cta: 'View history example', tab: 'Property History', accent: '#7c3aed' },
+  { title: 'Ownership information.', subtitle: 'Know exactly who owns a property, with verified contact details and corporate structure.', cta: 'See ownership data', tab: 'Ownership', accent: '#0891b2' },
+  { title: 'Documents and Permits.', subtitle: 'Access deeds, permits, certificates, and legal documents directly from the platform.', cta: 'Browse documents', tab: 'Documents & Permits', accent: '#be185d' },
+]
+
+// ── card illustrations ────────────────────────────────────────────────────────
+
+function CardCoverage() {
+  const pts = [[55,60],[90,45],[115,52],[140,40],[175,48],[200,43],[225,55],[195,80],[160,88],[120,85],[85,78],[55,72]]
+  return (
+    <svg viewBox="0 0 280 200" style={{ width: '100%', height: '100%' }}>
+      <rect width="280" height="200" fill="#fff8f8" />
+      <path d="M30,110 C28,90 30,72 38,62 L54,50 L88,40 L130,36 L178,38 L218,44 C238,50 252,64 256,82 L258,104 C256,124 246,136 228,142 L190,150 L140,152 L90,150 L58,144 C38,136 28,126 30,110 Z" fill="#ffdcdc" stroke="#f0b0b0" strokeWidth="1.5"/>
+      {pts.map(([cx,cy],i) => (
+        <g key={i}>
+          <circle cx={cx} cy={cy} r="4" fill="none" stroke="#d31216" strokeWidth="1"
+            style={{ transformBox:'fill-box' as React.CSSProperties['transformBox'], transformOrigin:'center', animation:`coveragePing 2.8s ease-out ${i*0.35}s infinite` }}/>
+          <circle cx={cx} cy={cy} r="2" fill="#d31216"
+            style={{ transformBox:'fill-box' as React.CSSProperties['transformBox'], transformOrigin:'center', animation:`coverageDot 2.8s ease-out ${i*0.35}s infinite` }}/>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function CardSearch() {
+  const rows = ['3BD · Condado · $1.2M','5BD · Dorado · $3.8M','2BD · San Juan · $4.5K/mo','4BD · Bayamón · $890K']
+  return (
+    <svg viewBox="0 0 280 200" style={{ width: '100%', height: '100%' }}>
+      <rect width="280" height="200" fill="#f0f6ff" />
+      <rect x="20" y="18" width="240" height="30" rx="8" fill="#fff" stroke="#115fcc" strokeWidth="1.5"/>
+      <circle cx="38" cy="33" r="6" fill="none" stroke="#115fcc" strokeWidth="1.5"/>
+      <line x1="43" y1="38" x2="47" y2="42" stroke="#115fcc" strokeWidth="1.5" strokeLinecap="round"/>
+      <rect x="56" y="28" width="90" height="10" rx="3" fill="#e0e8ff"/>
+      <rect x="20" y="58" width="55" height="16" rx="8" fill="#115fcc"/>
+      <text x="47" y="70" textAnchor="middle" fontSize="8" fill="#fff" fontFamily="sans-serif">For Sale</text>
+      <rect x="81" y="58" width="50" height="16" rx="8" fill="#e8eef8"/>
+      <text x="106" y="70" textAnchor="middle" fontSize="8" fill="#333" fontFamily="sans-serif">San Juan</text>
+      <rect x="137" y="58" width="62" height="16" rx="8" fill="#e8eef8"/>
+      <text x="168" y="70" textAnchor="middle" fontSize="8" fill="#333" fontFamily="sans-serif">$500K–$2M</text>
+      {rows.map((r, i) => (
+        <g key={i} style={{ animation:`featureFadeIn 0.4s ${0.12*i+0.1}s both` }}>
+          <rect x="20" y={88+i*26} width="240" height="22" rx="5" fill="#fff"/>
+          <rect x="24" y={92+i*26} width="14" height="14" rx="3" fill="#dde9ff"/>
+          <text x="44" y={104+i*26} fontSize="8" fill="#171717" fontFamily="sans-serif" fontWeight="bold">{r}</text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function CardValuation() {
+  const bars = [52,68,48,80,62,94,76]
+  const mos  = ['Aug','Sep','Oct','Nov','Dec','Jan','Feb']
+  return (
+    <svg viewBox="0 0 280 200" style={{ width: '100%', height: '100%' }}>
+      <rect width="280" height="200" fill="#f0fdf6" />
+      <text x="20" y="32" fontSize="10" fill="#999" fontFamily="sans-serif">Valuation Report</text>
+      <text x="20" y="54" fontSize="20" fill="#171717" fontFamily="sans-serif" fontWeight="bold">$1,240,000</text>
+      <text x="20" y="68" fontSize="9" fill="#22c55e" fontFamily="sans-serif">↑ 8.2% vs last year</text>
+      {[0.25,0.5,0.75,1].map(f => (
+        <line key={f} x1="20" y1={160-f*90} x2="260" y2={160-f*90} stroke="#e8f5ee" strokeWidth="1"/>
+      ))}
+      {bars.map((h, i) => (
+        <g key={i}>
+          <rect x={28+i*34} y={160-h*0.9} width="18" height={h*0.9} rx="3"
+            fill={i===5 ? '#059669' : '#bbf0d6'}
+            style={{ animation:`barGrow 0.6s ${0.08*i}s both`, transformOrigin:`${28+i*34+9}px 160px`, transformBox:'fill-box' as React.CSSProperties['transformBox'] }}/>
+          <text x={28+i*34+9} y="175" textAnchor="middle" fontSize="7.5" fill="#aaa" fontFamily="sans-serif">{mos[i]}</text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function CardMarketValue() {
+  return (
+    <svg viewBox="0 0 280 200" style={{ width: '100%', height: '100%' }}>
+      <rect width="280" height="200" fill="#fffbf0" />
+      <text x="20" y="32" fontSize="10" fill="#999" fontFamily="sans-serif">Market Value Estimate</text>
+      <text x="20" y="62" fontSize="22" fill="#171717" fontFamily="sans-serif" fontWeight="bold">$1.18M – $1.31M</text>
+      <text x="20" y="78" fontSize="9" fill="#d97706" fontFamily="sans-serif">High confidence · 94th percentile</text>
+      <rect x="20" y="92" width="240" height="8" rx="4" fill="#f0e8d0"/>
+      <rect x="20" y="92" width="0" height="8" rx="4" fill="url(#gauge)"
+        style={{ animation:'gaugeGrow 0.8s 0.2s both' }}/>
+      <defs>
+        <linearGradient id="gauge" x1="0" x2="1">
+          <stop offset="0%" stopColor="#fbbf24"/>
+          <stop offset="100%" stopColor="#d97706"/>
+        </linearGradient>
+      </defs>
+      <text x="20" y="122" fontSize="9" fill="#999" fontFamily="sans-serif" fontWeight="bold">Comparable sales</text>
+      {[['8 Calle Luna','$1.22M'],['4 Ave Ashford','$1.28M'],['15 Calle Cristo','$1.19M']].map(([a,p],i)=>(
+        <g key={i} style={{ animation:`featureFadeIn 0.4s ${0.15+i*0.1}s both` }}>
+          <text x="20" y={138+i*18} fontSize="9" fill="#555" fontFamily="sans-serif">{a}</text>
+          <text x="260" y={138+i*18} textAnchor="end" fontSize="9" fill="#171717" fontFamily="sans-serif" fontWeight="bold">{p}</text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function CardHistory() {
+  const events = [
+    { y:2024, label:'Listed for sale · $1.24M', color:'#d31216' },
+    { y:2019, label:'Sold · $980,000',           color:'#7c3aed' },
+    { y:2015, label:'Permit issued',              color:'#115fcc' },
+    { y:2008, label:'Sold · $740,000',            color:'#7c3aed' },
+    { y:1997, label:'Deed recorded',              color:'#888' },
+  ]
+  return (
+    <svg viewBox="0 0 280 200" style={{ width: '100%', height: '100%' }}>
+      <rect width="280" height="200" fill="#faf5ff" />
+      <text x="20" y="28" fontSize="10" fill="#999" fontFamily="sans-serif">Property History</text>
+      <line x1="34" y1="42" x2="34" y2="188" stroke="#e9d5ff" strokeWidth="2"/>
+      {events.map((e,i)=>(
+        <g key={i} style={{ animation:`featureFadeIn 0.4s ${0.1*i}s both` }}>
+          <circle cx="34" cy={48+i*34} r="5" fill={e.color}/>
+          <text x="48" y={44+i*34} fontSize="8.5" fill="#aaa" fontFamily="sans-serif">{e.y}</text>
+          <text x="48" y={56+i*34} fontSize="9" fill="#171717" fontFamily="sans-serif" fontWeight="bold">{e.label}</text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function CardOwnership() {
+  return (
+    <svg viewBox="0 0 280 200" style={{ width: '100%', height: '100%' }}>
+      <rect width="280" height="200" fill="#f0fafd" />
+      <text x="20" y="28" fontSize="10" fill="#999" fontFamily="sans-serif">Ownership Information</text>
+      <rect x="20" y="38" width="240" height="50" rx="8" fill="#fff" stroke="#bae6fd" strokeWidth="1.5"
+        style={{ animation:'featureFadeIn 0.5s 0.1s both' }}/>
+      <circle cx="46" cy="63" r="14" fill="#bae6fd"/>
+      <text x="46" y="68" textAnchor="middle" fontSize="11" fill="#0891b2" fontWeight="bold" fontFamily="sans-serif">JR</text>
+      <text x="68" y="58" fontSize="10" fill="#171717" fontWeight="bold" fontFamily="sans-serif">José Rodríguez</text>
+      <text x="68" y="72" fontSize="8.5" fill="#aaa" fontFamily="sans-serif">Owner since 2019 · Verified</text>
+      <rect x="220" y="52" width="32" height="14" rx="7" fill="#dcfce7"/>
+      <text x="236" y="63" textAnchor="middle" fontSize="7.5" fill="#16a34a" fontFamily="sans-serif">Active</text>
+      {[['Mailing address','PO Box 12345, San Juan'],['Tax ID','***-**-4821'],['Co-owner','María Rodríguez']].map(([l,v],i)=>(
+        <g key={i} style={{ animation:`featureFadeIn 0.4s ${0.2+i*0.1}s both` }}>
+          <text x="20" y={106+i*24} fontSize="8.5" fill="#999" fontFamily="sans-serif">{l}</text>
+          <text x="260" y={106+i*24} textAnchor="end" fontSize="8.5" fill="#171717" fontWeight="bold" fontFamily="sans-serif">{v}</text>
+          <line x1="20" y1={112+i*24} x2="260" y2={112+i*24} stroke="#f0f0f0" strokeWidth="1"/>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function CardDocuments() {
+  const docs = [
+    { name:'Deed of Sale',       date:'Mar 2019', color:'#fef2f2' },
+    { name:'Construction Permit',date:'Jun 2015', color:'#eff6ff' },
+    { name:'CRIM Certificate',   date:'Jan 2024', color:'#f0fdf4' },
+    { name:'Plano de Mensura',   date:'Dec 2007', color:'#fefce8' },
+  ]
+  return (
+    <svg viewBox="0 0 280 200" style={{ width: '100%', height: '100%' }}>
+      <rect width="280" height="200" fill="#fff0f6" />
+      <text x="20" y="28" fontSize="10" fill="#999" fontFamily="sans-serif">Documents &amp; Permits · 4 available</text>
+      {docs.map((d,i)=>(
+        <g key={i} style={{ animation:`featureFadeIn 0.4s ${0.1*i}s both` }}>
+          <rect x="20" y={38+i*38} width="240" height="30" rx="6" fill="#fff" stroke="#f0e0ea" strokeWidth="1"/>
+          <rect x="26" y={43+i*38} width="18" height="20" rx="3" fill={d.color}/>
+          <text x="52" y={55+i*38} fontSize="9" fill="#171717" fontWeight="bold" fontFamily="sans-serif">{d.name}</text>
+          <text x="52" y={65+i*38} fontSize="8" fill="#aaa" fontFamily="sans-serif">{d.date} · PDF</text>
+          <text x="252" y={57+i*38} fontSize="9" fill="#be185d" fontFamily="sans-serif">↓</text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+const SCREENS = [
+  CardCoverage, CardSearch, CardValuation,
+  CardMarketValue, CardHistory, CardOwnership, CardDocuments,
+]
+
+// ── main component ────────────────────────────────────────────────────────────
+
+export default function CylinderSection() {
+  const [activeIndex,   setActiveIndex]   = useState(0)
+  const [shownIndex,    setShownIndex]    = useState(0)   // what's rendered (lags during flip)
+  const [maxVisited,    setMaxVisited]    = useState(0)   // highest index ever reached
+  const [flipClass,     setFlipClass]     = useState('')
+  const [isVisible,     setIsVisible]     = useState(false)
+  const [titleExiting,  setTitleExiting]  = useState(false)
+  const sectionRef = useRef<HTMLElement>(null)
+  const animating  = useRef(false)
+  const touchStart = useRef(0)
+  const isMobile   = useIsMobile()
+
+  // ── visibility observer ───────────────────────────────────────────────────
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const obs = new IntersectionObserver(
+      ([e]) => setIsVisible(e.isIntersecting),
+      { threshold: 0.5, rootMargin: '-10% 0px -10% 0px' }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+
+  // ── advance to a feature with flip animation ──────────────────────────────
+  const advanceTo = useCallback((newIdx: number) => {
+    if (animating.current || newIdx === activeIndex || newIdx < 0 || newIdx >= N) return
+    animating.current = true
+    if (newIdx > activeIndex) setTitleExiting(true)
+    setFlipClass('card-flip-out')
+    setTimeout(() => {
+      setTitleExiting(false)
+      setShownIndex(newIdx)
+      setActiveIndex(newIdx)
+      setMaxVisited(p => Math.max(p, newIdx))
+      setFlipClass('card-flip-in')
+      setTimeout(() => {
+        setFlipClass('')
+        animating.current = false
+      }, 280)
+    }, 280)
+  }, [activeIndex])
+
+  // ── wheel / touch on section element ─────────────────────────────────────
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+
+    const onWheel = (e: WheelEvent) => {
+      if (!isVisible) return
+      if (animating.current) { e.preventDefault(); e.stopPropagation(); return }
+      if (e.deltaY > 0 && activeIndex < N - 1) {
+        e.preventDefault(); e.stopPropagation()
+        advanceTo(activeIndex + 1)
+      } else if (e.deltaY < 0 && activeIndex > 0) {
+        e.preventDefault(); e.stopPropagation()
+        advanceTo(activeIndex - 1)
+      }
+      // else: bubble to ScrollSnapController
+    }
+    const onTouchStart = (e: TouchEvent) => { touchStart.current = e.touches[0].clientY }
+    const onTouchEnd   = (e: TouchEvent) => {
+      if (!isVisible || animating.current) return
+      const delta = touchStart.current - e.changedTouches[0].clientY
+      if (Math.abs(delta) < 40) return
+      if (delta > 0 && activeIndex < N - 1) { e.stopPropagation(); advanceTo(activeIndex + 1) }
+      else if (delta < 0 && activeIndex > 0) { e.stopPropagation(); advanceTo(activeIndex - 1) }
+    }
+
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('touchstart', onTouchStart, { passive: true })
+    el.addEventListener('touchend',   onTouchEnd,   { passive: true })
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('touchstart', onTouchStart)
+      el.removeEventListener('touchend',   onTouchEnd)
+    }
+  }, [isVisible, activeIndex, advanceTo])
+
+  // ── derived values ────────────────────────────────────────────────────────
+  const feature   = FEATURES[shownIndex]
+  const Screen    = SCREENS[shownIndex]
+  const tabCount  = maxVisited              // tabs 0 … maxVisited-1
+  const upcoming  = [shownIndex + 1, shownIndex + 2].filter(i => i < N)
+  const Behind1   = upcoming[0] !== undefined ? SCREENS[upcoming[0]] : null
+  const Behind2   = upcoming[1] !== undefined ? SCREENS[upcoming[1]] : null
+
+  // card dimensions (scale down on mobile)
+  const cw = isMobile ? 260 : CARD_W
+  const ch = isMobile ? Math.round(CARD_H * 260 / CARD_W) : CARD_H
+
+  return (
+    <section
+      ref={sectionRef}
+      id="cylinder-section"
+      className={!isVisible ? 'anim-paused' : undefined}
+      style={{
+        height: '100vh',
+        padding: '5% 7% 48px',
+        boxSizing: 'border-box',
+        backgroundColor: '#f9f9f9',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
+      {/* ── heading + tabs ────────────────────────────────────────────────── */}
+      <div style={{ textAlign: 'center', flexShrink: 0 }}>
+        <h2
+          key={String(isVisible)}
+          style={{
+            fontFamily: 'var(--font-nunito-sans)',
+            fontWeight: 700,
+            fontSize: isMobile ? '24px' : '32px',
+            color: '#171717',
+            margin: 0,
+            animation: 'headingEnter 0.5s ease-out both',
+          }}
+        >
+          Why RED Atlas?
+        </h2>
+
+        {tabCount > 0 && (
+          <div style={{
+            display: 'flex',
+            gap: '8px',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            marginTop: '32px',
+          }}>
+            {Array.from({ length: tabCount }, (_, i) => (
+              <button
+                key={i}
+                onClick={() => advanceTo(i)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '4px 0',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-nunito-sans)',
+                  fontSize: '14px',
+                  fontWeight: i === activeIndex ? 700 : 400,
+                  color: i === activeIndex ? '#171717' : '#999999',
+                  textDecoration: i === activeIndex ? 'underline' : 'none',
+                  textDecorationThickness: '2px',
+                  textUnderlineOffset: '4px',
+                  whiteSpace: 'nowrap',
+                  transition: 'color 0.2s, font-weight 0.2s',
+                  animation: i === tabCount - 1 ? 'tabFlyIn 0.35s cubic-bezier(0.2,0,0,1) both' : 'none',
+                }}
+              >
+                {FEATURES[i].tab}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── main content ──────────────────────────────────────────────────── */}
+      <div style={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: isMobile ? 'column' : 'row',
+        alignItems: 'center',
+        gap: isMobile ? '28px' : '7%',
+        minHeight: 0,
+        marginTop: '40px',
+      }}>
+
+        {/* text */}
+        <div
+          key={shownIndex}
+          style={{
+            flex: isMobile ? '0 0 auto' : '0 0 38%',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+            animation: 'featureFadeIn 0.45s cubic-bezier(0.4,0,0.2,1) both',
+          }}
+        >
+          <h3
+            className={titleExiting ? 'title-to-tab' : undefined}
+            style={{
+              fontFamily: 'var(--font-nunito-sans)',
+              fontWeight: 700,
+              fontSize: isMobile ? '20px' : '28px',
+              color: '#171717',
+              margin: 0,
+              lineHeight: 1.25,
+            }}
+          >
+            {feature.title}
+          </h3>
+          <p style={{
+            fontFamily: 'var(--font-nunito-sans)',
+            fontWeight: 400,
+            fontSize: isMobile ? '14px' : '18px',
+            color: '#555555',
+            margin: 0,
+            lineHeight: 1.6,
+          }}>
+            {feature.subtitle}
+          </p>
+          <a href="#" style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            fontFamily: 'var(--font-nunito-sans)',
+            fontWeight: 700,
+            fontSize: isMobile ? '14px' : '18px',
+            color: '#171717',
+            textDecoration: 'none',
+          }}>
+            {feature.cta}
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="#171717" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </a>
+        </div>
+
+        {/* image stack */}
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minWidth: 0,
+        }}>
+          <div style={{
+            position: 'relative',
+            width:  `${cw + (isMobile ? 28 : 44)}px`,
+            height: `${ch + (isMobile ? 18 : 28)}px`,
+            flexShrink: 0,
+          }}>
+            {/* behind card 2 — furthest upcoming */}
+            {Behind2 && (
+              <div className="anim-paused" style={{
+                position: 'absolute',
+                top: isMobile ? 16 : 24,
+                left: isMobile ? 28 : 44,
+                width: cw, height: ch,
+                borderRadius: 16, overflow: 'hidden',
+                backgroundColor: '#fff',
+                boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
+                opacity: 0.38,
+                zIndex: 1,
+              }}>
+                <Behind2 />
+              </div>
+            )}
+
+            {/* behind card 1 — next upcoming */}
+            {Behind1 && (
+              <div className="anim-paused" style={{
+                position: 'absolute',
+                top: isMobile ? 8 : 12,
+                left: isMobile ? 14 : 22,
+                width: cw, height: ch,
+                borderRadius: 16, overflow: 'hidden',
+                backgroundColor: '#fff',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+                opacity: 0.58,
+                zIndex: 2,
+              }}>
+                <Behind1 />
+              </div>
+            )}
+
+            {/* main card */}
+            <div
+              className={flipClass || undefined}
+              style={{
+                position: 'absolute',
+                top: 0, left: 0,
+                width: cw, height: ch,
+                borderRadius: 16, overflow: 'hidden',
+                backgroundColor: '#fff',
+                boxShadow: '0 16px 48px rgba(0,0,0,0.20)',
+                zIndex: 3,
+              }}
+            >
+              <Screen />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── scroll hint ───────────────────────────────────────────────────── */}
+      {activeIndex < N - 1 && (
+        <div style={{
+          textAlign: 'center',
+          flexShrink: 0,
+          paddingTop: '12px',
+          fontFamily: 'var(--font-nunito-sans)',
+          fontSize: '12px',
+          color: '#bbb',
+          letterSpacing: '0.04em',
+        }}>
+          scroll to explore ↓
+        </div>
+      )}
+    </section>
+  )
+}
+```
+
+=== src/components/listings/ListingsSection.tsx ===
+```
+'use client'
+
+import { useState, useEffect, useRef } from 'react'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { properties } from '@/data/properties'
+
+const CARD_W = 250
+const CARD_H = 344
+const N = 10
+const GROUP_CENTER = 300  // px from stage center to front of each deck
+const STACK_GAP    = 22   // px between stacked cards within a deck
+
+const FEATURED_IDS = [15, 49, 35, 30, 8, 3, 36, 22, 41, 57]
+const listings = FEATURED_IDS.map((id) => ({
+  ...properties.find((p) => p.id === id)!,
+  daysOnMarket: 1,
+}))
+
+const TRANSITION = 'transform 0.65s cubic-bezier(0.4,0,0.2,1), left 0.65s cubic-bezier(0.4,0,0.2,1)'
+
+function getCardStyle(pos: number): React.CSSProperties {
+  const abs    = Math.abs(pos)
+  const isLeft = pos < 0
+
+  if (pos === 0) {
+    return {
+      position: 'absolute',
+      left: `calc(50% - ${CARD_W / 2}px)`,
+      top: '50%',
+      marginTop: `-${CARD_H / 2}px`,
+      transform: 'perspective(1200px) rotateY(0deg) scale(1.12)',
+      zIndex: 20,
+      cursor: 'default',
+      pointerEvents: 'none',
+      transition: TRANSITION,
+    }
+  }
+
+  const depth   = (abs - 1) * STACK_GAP
+  const offsetX = isLeft ? -(GROUP_CENTER + depth) : (GROUP_CENTER + depth)
+  const rotateY = isLeft ? 55 : -55
+
+  return {
+    position: 'absolute',
+    left: `calc(50% - ${CARD_W / 2}px + ${offsetX}px)`,
+    top: '50%',
+    marginTop: `-${CARD_H / 2}px`,
+    transform: `perspective(1200px) rotateY(${rotateY}deg) scale(0.87)`,
+    zIndex: 20 - abs,
+    cursor: 'pointer',
+    transition: TRANSITION,
+  }
+}
+
+export default function ListingsSection() {
+  const [state, setState] = useState({ index: 0, dir: 1 })
+  const [isVisible, setIsVisible] = useState(false)
+  const sectionRef = useRef<HTMLElement>(null)
+  const isMobile   = useIsMobile()
+
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { threshold: 0.5, rootMargin: '-10% 0px -10% 0px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!isVisible) return
+    const id = setInterval(() => {
+      setState((prev) => {
+        const next = prev.index + prev.dir
+        const newDir = next >= N - 1 ? -1 : next <= 0 ? 1 : prev.dir
+        return { index: next, dir: newDir }
+      })
+    }, 2800)
+    return () => clearInterval(id)
+  }, [isVisible])
+
+  const handleClick = (cardIndex: number) => {
+    setState((prev) => {
+      if (cardIndex === prev.index) return prev
+      const newDir = cardIndex >= N - 1 ? -1 : cardIndex <= 0 ? 1 : prev.dir
+      return { index: cardIndex, dir: newDir }
+    })
+  }
+
+  return (
+    <section
+      ref={sectionRef}
+      id="listings-section"
+      className={!isVisible ? 'anim-paused' : undefined}
+      style={{
+        height: '100vh',
+        padding: '48px 7%',
+        boxSizing: 'border-box',
+        backgroundColor: '#ffffff',
+        display: 'flex',
+        flexDirection: isMobile ? 'column' : 'row',
+        alignItems: 'center',
+        justifyContent: isMobile ? 'center' : undefined,
+        overflow: 'hidden',
+        gap: isMobile ? '32px' : '7vw',
+      }}
+    >
+      {/* Left: 3D card stage */}
+      <div style={{ flex: 1, position: 'relative', height: `${Math.ceil(CARD_H * 1.15) + 80}px`, overflow: 'hidden' }}>
+        {listings.map((property, cardIndex) => {
+          const pos = cardIndex - state.index
+          const style = getCardStyle(pos)
+
+          let statusLabel = ''
+          let statusBg = ''
+          if (property.status === 'sold')        { statusLabel = 'Sold';      statusBg = '#999999' }
+          else if (property.status === 'leased') { statusLabel = 'Leased';    statusBg = '#999999' }
+          else if (property.type === 'sale')     { statusLabel = 'For Sale';  statusBg = '#d31216' }
+          else                                   { statusLabel = 'For Lease'; statusBg = '#115fcc' }
+
+          return (
+            <div key={property.id} style={style} onClick={() => handleClick(cardIndex)}>
+              <div
+                style={{
+                  position: 'relative',
+                  width: `${CARD_W}px`,
+                  height: `${CARD_H}px`,
+                  borderRadius: '16px',
+                  overflow: 'hidden',
+                  boxShadow: pos === 0
+                    ? '0 8px 32px rgba(23,23,23,0.35)'
+                    : '0 4px 16px rgba(23,23,23,0.25)',
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={property.imageUrl}
+                  alt={`Property in ${property.location}`}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+
+                {/* Top badges */}
+                <div style={{ position: 'absolute', top: '12px', left: '12px', right: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: '20px', padding: '0 10px 0 0' }}>
+                    <span style={{ fontFamily: 'var(--font-nunito-sans)', fontWeight: 600, fontSize: '11px', padding: '2px 8px', borderRadius: '20px', backgroundColor: statusBg, color: '#ffffff', whiteSpace: 'nowrap' }}>{statusLabel}</span>
+                    <span style={{ fontFamily: 'var(--font-nunito-sans)', fontWeight: 600, fontSize: '11px', color: statusBg, whiteSpace: 'nowrap' }}>{property.subtype}</span>
+                  </div>
+                  <span style={{ fontFamily: 'var(--font-nunito-sans)', fontWeight: 400, fontSize: '12px', padding: '4px 8px', borderRadius: '20px', backgroundColor: 'rgba(15,15,15,0.55)', color: '#ffffff', whiteSpace: 'nowrap' }}>
+                    {property.daysOnMarket} Days
+                  </span>
+                </div>
+
+                {/* Footer gradient */}
+                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'linear-gradient(to top, rgba(23,23,23,0.80) 0%, transparent 100%)', padding: '12px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                  <span style={{ fontFamily: 'var(--font-nunito-sans)', color: '#ffffff', lineHeight: 1, display: 'flex', alignItems: 'baseline', gap: '2px' }}>
+                    <span style={{ fontWeight: 800, fontSize: '20px' }}>
+                      {property.price.includes('/mo') ? property.price.replace('/mo', '') : property.price}
+                    </span>
+                    {property.price.includes('/mo') && (
+                      <span style={{ fontWeight: 400, fontSize: '12px' }}>/month</span>
+                    )}
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Right: title */}
+      <div style={{ flex: '0 0 auto', textAlign: 'right' }}>
+        <h2
+          style={{
+            fontFamily: 'var(--font-nunito-sans)',
+            fontWeight: 700,
+            fontSize: isMobile ? '36px' : '58px',
+            color: '#171717',
+            margin: 0,
+            lineHeight: 1.1,
+          }}
+        >
+          Listings<br />added today
+        </h2>
+      </div>
+    </section>
+  )
+}
+```
+
+=== src/hooks/useIsMobile.ts ===
+```
+'use client'
+
+import { useState, useEffect } from 'react'
+
+export function useIsMobile(breakpoint = 768) {
+  const [isMobile, setIsMobile] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`)
+    setIsMobile(mq.matches)
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches)
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [breakpoint])
+  return isMobile
+}
+```
+
+=== src/data/properties.ts ===
+```
+export interface Property {
+  id: number
+  type: 'sale' | 'lease'
+  status: 'active' | 'sold' | 'leased'
+  isForeclosure: boolean
+  daysOnMarket: number
+  price: string
+  location: string
+  beds: number
+  score: number
+  imageUrl: string
+  subtype?: string
+}
+
+const BASE = 'https://images.unsplash.com/photo-'
+const Q = '?w=400&h=550&fit=crop&auto=format'
+
+export const properties: Property[] = [
+  { id:  1, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   3, price: '$1,250,000',  location: 'San Juan',    beds: 4, score: 95, imageUrl: `${BASE}1613490493576-7fde63acd811${Q}` },
+  { id:  2, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  21, price: '$875,000',    location: 'San Juan',    beds: 3, score: 82, imageUrl: `${BASE}1600596542815-ffad4c1539a9${Q}` },
+  { id:  3, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   7, price: '$4,500/mo',   location: 'San Juan',    beds: 2, score: 88, imageUrl: `${BASE}1522708323590-d24dbb6b0267${Q}`, subtype: 'Pending' },
+  { id:  4, type: 'lease', status: 'active',  isForeclosure: true,  daysOnMarket:  14, price: '$3,200/mo',   location: 'New York',    beds: 2, score: 71, imageUrl: `${BASE}1502672260266-1c1ef2d93688${Q}` },
+  { id:  5, type: 'sale',  status: 'sold',    isForeclosure: false, daysOnMarket:  45, price: '$2,100,000',  location: 'Los Angeles', beds: 5, score: 91, imageUrl: `${BASE}1600585154340-be6161a56a0c${Q}` },
+  { id:  6, type: 'lease', status: 'leased',  isForeclosure: false, daysOnMarket:  60, price: '$6,800/mo',   location: 'Los Angeles', beds: 3, score: 78, imageUrl: `${BASE}1545324418-cc1a3fa10c00${Q}` },
+  { id:  7, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   5, price: '$950,000',    location: 'San Juan',    beds: 3, score: 93, imageUrl: `${BASE}1512917774080-9991f1c4c750${Q}` },
+  { id:  8, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  12, price: '$3,400,000',  location: 'San Juan',    beds: 6, score: 98, imageUrl: `${BASE}1600047509807-ba8f99d2cdde${Q}`, subtype: 'Bank Owned' },
+  { id:  9, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   2, price: '$5,500/mo',   location: 'New York',    beds: 2, score: 85, imageUrl: `${BASE}1560448204-e02f11c3d0e2${Q}` },
+  { id: 10, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  30, price: '$650,000',    location: 'New York',    beds: 2, score: 65, imageUrl: `${BASE}1564013799919-ab600027ffc6${Q}` },
+  { id: 11, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   8, price: '$1,800,000',  location: 'Los Angeles', beds: 4, score: 90, imageUrl: `${BASE}1583608205776-bfd35f0d9f83${Q}` },
+  { id: 12, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   4, price: '$7,200/mo',   location: 'Los Angeles', beds: 3, score: 87, imageUrl: `${BASE}1554995207-c18c203602cb${Q}` },
+  { id: 13, type: 'sale',  status: 'sold',    isForeclosure: true,  daysOnMarket:  90, price: '$420,000',    location: 'San Juan',    beds: 2, score: 55, imageUrl: `${BASE}1580587771525-78b9dba3b914${Q}` },
+  { id: 14, type: 'lease', status: 'leased',  isForeclosure: false, daysOnMarket:  75, price: '$3,900/mo',   location: 'San Juan',    beds: 2, score: 62, imageUrl: `${BASE}1484154218962-a197022b5858${Q}` },
+  { id: 15, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   1, price: '$5,200,000',  location: 'Los Angeles', beds: 7, score: 97, imageUrl: `${BASE}1568605114967-8130f3a36994${Q}`, subtype: 'Foreclosure' },
+  { id: 16, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  18, price: '$780,000',    location: 'New York',    beds: 3, score: 76, imageUrl: `${BASE}1501183638710-841dd1904471${Q}` },
+  { id: 17, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   9, price: '$9,000/mo',   location: 'New York',    beds: 4, score: 92, imageUrl: `${BASE}1558618666-fcd25c85cd64${Q}` },
+  { id: 18, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  42, price: '$320,000',    location: 'San Juan',    beds: 2, score: 48, imageUrl: `${BASE}1576941089067-2de3c901e126${Q}` },
+  { id: 19, type: 'lease', status: 'active',  isForeclosure: true,  daysOnMarket:  28, price: '$2,800/mo',   location: 'San Juan',    beds: 2, score: 59, imageUrl: `${BASE}1507089947368-19c1da9775ae${Q}` },
+  { id: 20, type: 'sale',  status: 'sold',    isForeclosure: false, daysOnMarket: 120, price: '$4,600,000',  location: 'Los Angeles', beds: 6, score: 89, imageUrl: `${BASE}1570129477492-45c003edd2be${Q}` },
+  { id: 21, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   6, price: '$1,550,000',  location: 'San Juan',    beds: 4, score: 94, imageUrl: `${BASE}1600047509782-20d39509f26d${Q}` },
+  { id: 22, type: 'lease', status: 'leased',  isForeclosure: false, daysOnMarket:  55, price: '$4,100/mo',   location: 'New York',    beds: 2, score: 68, imageUrl: `${BASE}1605276374104-dee2a0ed3cd6${Q}`, subtype: 'Auction' },
+  { id: 23, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  15, price: '$2,900,000',  location: 'Los Angeles', beds: 5, score: 96, imageUrl: `${BASE}1600566752355-35792bedcfea${Q}` },
+  { id: 24, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:  11, price: '$6,100/mo',   location: 'San Juan',    beds: 3, score: 83, imageUrl: `${BASE}1486325212027-8081e485255e${Q}` },
+  { id: 25, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   4, price: '$3,750,000',  location: 'San Juan',    beds: 5, score: 92, imageUrl: `${BASE}1600607688969-a5bfcd646154${Q}` },
+  { id: 26, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   6, price: '$8,200/mo',   location: 'Los Angeles', beds: 4, score: 90, imageUrl: `${BASE}1588880331179-bc9b93a8cb5e${Q}` },
+  { id: 27, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  33, price: '$495,000',    location: 'New York',    beds: 2, score: 54, imageUrl: `${BASE}1613977257363-707ba9348227${Q}` },
+  { id: 28, type: 'sale',  status: 'sold',    isForeclosure: false, daysOnMarket:  88, price: '$1,980,000',  location: 'San Juan',    beds: 4, score: 77, imageUrl: `${BASE}1567767292278-a4f21aa2d36e${Q}` },
+  { id: 29, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   3, price: '$5,900/mo',   location: 'San Juan',    beds: 3, score: 88, imageUrl: `${BASE}1590490360182-c33d57733427${Q}` },
+  { id: 30, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  10, price: '$6,400,000',  location: 'Los Angeles', beds: 8, score: 99, imageUrl: `${BASE}1598228723793-52759bba239c${Q}`, subtype: 'Short Sale' },
+  { id: 31, type: 'lease', status: 'leased',  isForeclosure: true,  daysOnMarket:  70, price: '$3,500/mo',   location: 'New York',    beds: 2, score: 61, imageUrl: `${BASE}1448630360428-65456885c650${Q}` },
+  { id: 32, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   7, price: '$2,250,000',  location: 'San Juan',    beds: 5, score: 95, imageUrl: `${BASE}1600566753086-00f18fb6b3ea${Q}` },
+  { id: 33, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:  13, price: '$10,500/mo',  location: 'Los Angeles', beds: 5, score: 93, imageUrl: `${BASE}1613977257592-4871e5fcd7c4${Q}` },
+  { id: 34, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  50, price: '$730,000',    location: 'San Juan',    beds: 3, score: 66, imageUrl: `${BASE}1577495508048-b635879837f1${Q}` },
+  { id: 35, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   2, price: '$4,100,000',  location: 'Los Angeles', beds: 6, score: 97, imageUrl: `${BASE}1622866306950-81d17097d458${Q}`, subtype: 'Pending' },
+  { id: 36, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   5, price: '$7,800/mo',   location: 'San Juan',    beds: 4, score: 91, imageUrl: `${BASE}1600047509782-20d39509f26d${Q}`, subtype: 'Foreclosure' },
+  { id: 37, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   9, price: '$1,100,000',  location: 'New York',    beds: 3, score: 84, imageUrl: `${BASE}1505873242700-f289a29e1724${Q}` },
+  { id: 38, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  38, price: '$560,000',    location: 'San Juan',    beds: 2, score: 57, imageUrl: `${BASE}1416331108676-a22ccb276e35${Q}` },
+  { id: 39, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   7, price: '$4,700/mo',   location: 'Los Angeles', beds: 3, score: 86, imageUrl: `${BASE}1600210492493-0946911123ea${Q}` },
+  { id: 40, type: 'sale',  status: 'sold',    isForeclosure: false, daysOnMarket: 100, price: '$3,200,000',  location: 'Los Angeles', beds: 5, score: 88, imageUrl: `${BASE}1449844908441-8829872d2607${Q}` },
+  { id: 41, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   4, price: '$890,000',    location: 'San Juan',    beds: 3, score: 89, imageUrl: `${BASE}1475855581690-80accde3ae2b${Q}`, subtype: 'New Listing' },
+  { id: 42, type: 'lease', status: 'leased',  isForeclosure: false, daysOnMarket:  65, price: '$5,200/mo',   location: 'New York',    beds: 3, score: 72, imageUrl: `${BASE}1574362848149-11496d93a7c7${Q}` },
+  { id: 43, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   6, price: '$2,400,000',  location: 'San Juan',    beds: 5, score: 93, imageUrl: `${BASE}1512915922686-57c11dde9b6b${Q}` },
+  { id: 44, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  25, price: '$415,000',    location: 'New York',    beds: 2, score: 52, imageUrl: `${BASE}1523217582562-09d0def993a6${Q}` },
+  { id: 45, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   3, price: '$11,000/mo',  location: 'Los Angeles', beds: 6, score: 98, imageUrl: `${BASE}1502005097973-6a7082348e28${Q}` },
+  { id: 46, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   8, price: '$1,720,000',  location: 'San Juan',    beds: 4, score: 90, imageUrl: `${BASE}1560185007-cde436f6a4d0${Q}` },
+  { id: 47, type: 'sale',  status: 'sold',    isForeclosure: true,  daysOnMarket: 110, price: '$980,000',    location: 'San Juan',    beds: 3, score: 64, imageUrl: `${BASE}1430285561322-7808604715df${Q}` },
+  { id: 48, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:  10, price: '$6,600/mo',   location: 'New York',    beds: 4, score: 87, imageUrl: `${BASE}1484154218962-a197022b5858${Q}` },
+  { id: 49, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   1, price: '$7,900,000',  location: 'Los Angeles', beds: 9, score: 99, imageUrl: `${BASE}1590490360182-c33d57733427${Q}`, subtype: 'Auction' },
+  { id: 50, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:  14, price: '$3,800/mo',   location: 'San Juan',    beds: 2, score: 80, imageUrl: `${BASE}1554995207-c18c203602cb${Q}` },
+  { id: 51, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   5, price: '$1,350,000',  location: 'San Juan',    beds: 3, score: 87, imageUrl: `${BASE}1600566753086-00f18fb6b3ea${Q}` },
+  { id: 52, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   8, price: '$4,200/mo',   location: 'Los Angeles', beds: 2, score: 79, imageUrl: `${BASE}1613977257592-4871e5fcd7c4${Q}` },
+  { id: 53, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  12, price: '$4,200,000',  location: 'Los Angeles', beds: 5, score: 92, imageUrl: `${BASE}1600585154340-be6161a56a0c${Q}` },
+  { id: 54, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   3, price: '$2,600,000',  location: 'San Juan',    beds: 4, score: 93, imageUrl: `${BASE}1600596542815-ffad4c1539a9${Q}` },
+  { id: 55, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   6, price: '$7,500/mo',   location: 'Los Angeles', beds: 3, score: 88, imageUrl: `${BASE}1558618666-fcd25c85cd64${Q}` },
+  { id: 56, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  15, price: '$16,500,000', location: 'San Juan',    beds: 5, score: 89, imageUrl: `${BASE}1568605114967-8130f3a36994${Q}` },
+  { id: 57, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   7, price: '$750,000',    location: 'San Juan',    beds: 2, score: 72, imageUrl: `${BASE}1512917774080-9991f1c4c750${Q}`, subtype: 'Foreclosure' },
+  { id: 58, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:  11, price: '$5,800/mo',   location: 'New York',    beds: 3, score: 83, imageUrl: `${BASE}1583608205776-bfd35f0d9f83${Q}` },
+  { id: 59, type: 'sale',  status: 'sold',    isForeclosure: false, daysOnMarket:  80, price: '$2,100,000',  location: 'San Juan',    beds: 4, score: 75, imageUrl: `${BASE}1600607688969-a5bfcd646154${Q}` },
+  { id: 60, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   4, price: '$3,200,000',  location: 'San Juan',    beds: 5, score: 96, imageUrl: `${BASE}1622866306950-81d17097d458${Q}` },
+  { id: 61, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  40, price: '$95,000',     location: 'San Juan',    beds: 2, score: 42, imageUrl: `${BASE}1576941089067-2de3c901e126${Q}` },
+  { id: 62, type: 'lease', status: 'leased',  isForeclosure: false, daysOnMarket:  55, price: '$6,200/mo',   location: 'Los Angeles', beds: 3, score: 71, imageUrl: `${BASE}1590490360182-c33d57733427${Q}` },
+  { id: 63, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   9, price: '$1,150,000',  location: 'New York',    beds: 3, score: 80, imageUrl: `${BASE}1567767292278-a4f21aa2d36e${Q}` },
+  { id: 64, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   2, price: '$19,000,000', location: 'San Juan',    beds: 7, score: 91, imageUrl: `${BASE}1598228723793-52759bba239c${Q}` },
+  { id: 65, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  35, price: '$280,000',    location: 'New York',    beds: 2, score: 55, imageUrl: `${BASE}1613977257363-707ba9348227${Q}` },
+  { id: 66, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   5, price: '$1,890,000',  location: 'San Juan',    beds: 4, score: 89, imageUrl: `${BASE}1613490493576-7fde63acd811${Q}` },
+  { id: 67, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   8, price: '$8,800/mo',   location: 'Los Angeles', beds: 4, score: 91, imageUrl: `${BASE}1600596542815-ffad4c1539a9${Q}` },
+  { id: 68, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  10, price: '$2,150,000',  location: 'San Juan',    beds: 3, score: 85, imageUrl: `${BASE}1522708323590-d24dbb6b0267${Q}` },
+  { id: 69, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  14, price: '$1,400,000',  location: 'New York',    beds: 3, score: 78, imageUrl: `${BASE}1580587771525-78b9dba3b914${Q}` },
+  { id: 70, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   6, price: '$4,600/mo',   location: 'San Juan',    beds: 2, score: 76, imageUrl: `${BASE}1570129477492-45c003edd2be${Q}` },
+  { id: 71, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   9, price: '$550,000',    location: 'San Juan',    beds: 2, score: 68, imageUrl: `${BASE}1505873242700-f289a29e1724${Q}` },
+  { id: 72, type: 'sale',  status: 'sold',    isForeclosure: false, daysOnMarket:  75, price: '$3,800,000',  location: 'Los Angeles', beds: 5, score: 83, imageUrl: `${BASE}1574362848149-11496d93a7c7${Q}` },
+  { id: 73, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   4, price: '$7,200/mo',   location: 'New York',    beds: 3, score: 86, imageUrl: `${BASE}1512915922686-57c11dde9b6b${Q}` },
+  { id: 74, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   3, price: '$3,900,000',  location: 'San Juan',    beds: 6, score: 97, imageUrl: `${BASE}1600210492493-0946911123ea${Q}` },
+  { id: 75, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  11, price: '$5,500,000',  location: 'Los Angeles', beds: 7, score: 95, imageUrl: `${BASE}1449844908441-8829872d2607${Q}` },
+  { id: 76, type: 'lease', status: 'leased',  isForeclosure: false, daysOnMarket:  60, price: '$4,000/mo',   location: 'San Juan',    beds: 2, score: 63, imageUrl: `${BASE}1475855581690-80accde3ae2b${Q}` },
+  { id: 77, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   7, price: '$1,100,000',  location: 'San Juan',    beds: 3, score: 82, imageUrl: `${BASE}1502005097973-6a7082348e28${Q}` },
+  { id: 78, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  16, price: '$22,000,000', location: 'San Juan',    beds: 8, score: 94, imageUrl: `${BASE}1577495508048-b635879837f1${Q}` },
+  { id: 79, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   5, price: '$12,000/mo',  location: 'Los Angeles', beds: 5, score: 93, imageUrl: `${BASE}1480074568135-36517be1f345${Q}` },
+  { id: 80, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  20, price: '$890,000',    location: 'New York',    beds: 2, score: 74, imageUrl: `${BASE}1523217582562-09d0def993a6${Q}` },
+  { id: 81, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   6, price: '$680,000',    location: 'San Juan',    beds: 2, score: 69, imageUrl: `${BASE}1622866306950-81d17097d458${Q}` },
+  { id: 82, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:  12, price: '$6,400/mo',   location: 'San Juan',    beds: 3, score: 84, imageUrl: `${BASE}1613977257592-4871e5fcd7c4${Q}` },
+  { id: 83, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   4, price: '$2,700,000',  location: 'San Juan',    beds: 4, score: 92, imageUrl: `${BASE}1568605114967-8130f3a36994${Q}` },
+  { id: 84, type: 'sale',  status: 'sold',    isForeclosure: false, daysOnMarket:  95, price: '$1,500,000',  location: 'New York',    beds: 3, score: 79, imageUrl: `${BASE}1567767292278-a4f21aa2d36e${Q}` },
+  { id: 85, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   9, price: '$5,500/mo',   location: 'New York',    beds: 2, score: 77, imageUrl: `${BASE}1590490360182-c33d57733427${Q}` },
+  { id: 86, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   8, price: '$1,450,000',  location: 'San Juan',    beds: 3, score: 86, imageUrl: `${BASE}1583608205776-bfd35f0d9f83${Q}` },
+  { id: 87, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  13, price: '$6,800,000',  location: 'Los Angeles', beds: 8, score: 96, imageUrl: `${BASE}1598228723793-52759bba239c${Q}` },
+  { id: 88, type: 'lease', status: 'leased',  isForeclosure: false, daysOnMarket:  50, price: '$9,500/mo',   location: 'Los Angeles', beds: 4, score: 70, imageUrl: `${BASE}1512917774080-9991f1c4c750${Q}` },
+  { id: 89, type: 'sale',  status: 'active',  isForeclosure: true,  daysOnMarket:  45, price: '$75,000',     location: 'San Juan',    beds: 2, score: 38, imageUrl: `${BASE}1564013799919-ab600027ffc6${Q}` },
+  { id: 90, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   2, price: '$3,100,000',  location: 'San Juan',    beds: 5, score: 95, imageUrl: `${BASE}1600566752355-35792bedcfea${Q}` },
+  { id: 91, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:  10, price: '$5,200/mo',   location: 'San Juan',    beds: 3, score: 81, imageUrl: `${BASE}1588880331179-bc9b93a8cb5e${Q}` },
+  { id: 92, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  17, price: '$2,100,000',  location: 'New York',    beds: 4, score: 83, imageUrl: `${BASE}1600047509807-ba8f99d2cdde${Q}` },
+  { id: 93, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:   5, price: '$1,750,000',  location: 'San Juan',    beds: 4, score: 88, imageUrl: `${BASE}1600607688969-a5bfcd646154${Q}` },
+  { id: 94, type: 'sale',  status: 'active',  isForeclosure: false, daysOnMarket:  19, price: '$3,500,000',  location: 'Los Angeles', beds: 5, score: 93, imageUrl: `${BASE}1600566753086-00f18fb6b3ea${Q}` },
+  { id: 95, type: 'lease', status: 'active',  isForeclosure: false, daysOnMarket:   7, price: '$6,100/mo',   location: 'New York',    beds: 2, score: 72, imageUrl: `${BASE}1576941089067-2de3c901e126${Q}` },
+]
+```
+
+=== package.json ===
+```
+{
+  "name": "red-atlas-landing",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "lucide-react": "^1.14.0",
+    "next": "16.2.6",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.6",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
+```
+
+=== tsconfig.json ===
+```
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": ["node_modules"]
+}
+```
+
